@@ -38,3 +38,10 @@ logs/
 tmp/
 temp/
 *.tmp
+
+# Environment variables (local secrets)
+.env
+.env.local
+
+# Auto-generated deployment metadata (contains GCP resource IDs)
+deployment_metadata.json

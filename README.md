@@ -28,16 +28,20 @@ python -m venv .venv
 source .venv/bin/activate  # macOS/Linux
 # o: .venv\Scripts\activate  # Windows
 
-# 3. Instalar dependencias Python
+# 3. Configurar variables de entorno
+cp .env.example .env
+# Editar .env con tus valores reales
+
+# 4. Instalar dependencias Python
 pip install -e ".[ag-ui]"
 
-# 4. Instalar dependencias Node.js
+# 5. Instalar dependencias Node.js
 cd web/my-app && npm install && cd ../..
 
-# 5. Autenticarse con Google Cloud
+# 6. Autenticarse con Google Cloud
 gcloud auth application-default login
 
-# 6. Iniciar todo (ver sección "Ejecución" abajo)
+# 7. Iniciar todo (ver sección "Ejecución" abajo)
 ```
 
 ---
@@ -187,11 +191,9 @@ gcloud config get-value project
 **Opción B: Manual con agents-cli**
 
 ```bash
-agents-cli deploy agent-runtime \
-    --project-id=TU_PROJECT_ID \
-    --location=us-east1 \
-    --agent-directory=app \
-    --deployment-target=agent_runtime
+agents-cli deploy \
+    --project=$(gcloud config get-value project) \
+    --region=$GOOGLE_CLOUD_LOCATION
 ```
 
 ### 3.3 Verificar el deployment
@@ -213,9 +215,10 @@ cat deployment_metadata.json
 ```
 
 Output:
+
 ```json
 {
-  "remote_agent_runtime_id": "projects/123456789/locations/us-east1/reasoningEngines/9876543210",
+  "remote_agent_runtime_id": "projects/TU_PROJECT_NUMBER/locations/REGION/reasoningEngines/ENGINE_ID",
   "deployment_target": "agent_runtime",
   "deployment_timestamp": "2024-01-15T10:30:00"
 }
@@ -238,13 +241,19 @@ El AG-UI Server actúa como proxy al agente remoto.
 python ag_ui_server.py --remote
 ```
 
-O con variable de entorno:
+O con variable de entorno (copiá el valor desde `deployment_metadata.json` a tu `.env`):
+
 ```bash
-export REMOTE_AGENT_ID="projects/123456789/locations/us-east1/reasoningEngines/9876543210"
+# .env
+REMOTE_AGENT_ID=projects/TU_PROJECT_NUMBER/locations/REGION/reasoningEngines/ENGINE_ID
+```
+
+```bash
 python ag_ui_server.py --remote
 ```
 
 Verificás que esté en modo remoto:
+
 ```bash
 curl http://localhost:8000/health
 # {"status": "ok", "mode": "remote", "remote_agent": "projects/..."}
@@ -258,7 +267,7 @@ Editar `web/my-app/src/app/api/copilotkit/[[...slug]]/route.ts`:
 const runtime = new CopilotRuntime({
   agents: {
     chatbot_mundial: new HttpAgent({ 
-      url: "https://us-east1-aiplatform.googleapis.com/v1/projects/123456789/locations/us-east1/reasoningEngines/9876543210:run"
+      url: `https://${process.env.GOOGLE_CLOUD_LOCATION}-aiplatform.googleapis.com/v1/${process.env.REMOTE_AGENT_ID}:run`
     }),
   },
 });
@@ -297,7 +306,9 @@ npm run dev
 |---------|-------------|
 | `pyproject.toml` | Dependencias Python + config agents-cli |
 | `web/my-app/package.json` | Dependencias Node.js |
-| `deployment_metadata.json` | ID del agente remoto (auto-generado) |
+| `deployment_metadata.json` | ID del agente remoto (auto-generado, no commitear) |
+| `.env` | Variables de entorno locales (no commitear) |
+| `.env.example` | Plantilla de variables de entorno |
 | `deploy.sh` | Script de deployment automatizado |
 
 ---
