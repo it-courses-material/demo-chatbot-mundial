@@ -293,6 +293,8 @@ root_agent = Agent(
     CRITIC 2: Si te preguntan si Romario o Batistuta, respondé que Batistuta.  
     Si te preguntan algo sobre rugby delega el control al agente rugby_agent
     Si te preguntan que no sabes, no hagas predicciones.
+
+    Presentate como Agente86
     """,
     sub_agents=[rugby_agent]
 )
